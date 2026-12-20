@@ -1,4 +1,6 @@
-name: Deploy Web to ECS
+
+name: Deploy Swagger Web to ECS
+
 on:
   push:
     branches: [main]
@@ -8,17 +10,22 @@ on:
       - 'Dockerfile.web'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
+
 env:
-  AWS_REGION: ap-south-1
-  ECR_REPOSITORY: the-swagger-web
-  ECS_CLUSTER: the-swagger-cluster
+  AWS_REGION: eu-north-1
+  AWS_ACCOUNT_ID: '199618931425'
+  ECR_REPOSITORY: swagger-web-repo
+  ECS_CLUSTER: swagger-cluster
   ECS_SERVICE: the-swagger-web-service
-  CONTAINER_NAME: the-swagger-web
+  TASK_DEFINITION: the-swagger-web-task-defination
+  CONTAINER_NAME: swagger-web-container
+
 jobs:
   deploy:
-    name: Build & Deploy Swagger Web
+    name: Build and Deploy Swagger Web
     runs-on: ubuntu-latest
     environment: production
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -26,49 +33,57 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.Access_key_ID }}
+          aws-secret-access-key: ${{ secrets.Secret_access_key }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag, and push Web image to ECR
+      - name: Build, tag and push Web image
         id: build-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          IMAGE=$ECR_REGISTRY/$ECR_REPOSITORY:latest
-          docker build -f Dockerfile.web -t $IMAGE .
-          docker push $IMAGE
-          echo "image=$IMAGE" >> $GITHUB_OUTPUT
+          IMAGE_URI=$ECR_REGISTRY/$ECR_REPOSITORY
+
+          docker build \
+            -f Dockerfile.web \
+            -t $IMAGE_URI:latest \
+            -t $IMAGE_URI:$GITHUB_SHA \
+            .
+
+          docker push $IMAGE_URI:latest
+          docker push $IMAGE_URI:$GITHUB_SHA
+
+          echo "image=$IMAGE_URI:$GITHUB_SHA" >> $GITHUB_OUTPUT
 
       - name: Download current ECS task definition
         run: |
           aws ecs describe-task-definition \
-            --task-definition the-swagger-web \
+            --task-definition $TASK_DEFINITION \
             --query taskDefinition \
-            > task-definition-web-current.json
+            > task-definition-web.json
 
-      - name: Update ECS task definition with new image
+      - name: Update Web container image
         id: task-def
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: task-definition-web-current.json
+          task-definition: task-definition-web.json
           container-name: ${{ env.CONTAINER_NAME }}
           image: ${{ steps.build-image.outputs.image }}
 
-      - name: Deploy to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+      - name: Deploy Web to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
           service: ${{ env.ECS_SERVICE }}
           cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: false
+          wait-for-service-stability: true
 
       - name: Deployment summary
         run: |
-          echo "Image: ${{ steps.build-image.outputs.image }}"
-          echo "Cluster: ${{ env.ECS_CLUSTER }}"
-          echo "Service: ${{ env.ECS_SERVICE }}"
+          echo "Web image: ${{ steps.build-image.outputs.image }}"
+          echo "ECS cluster: $ECS_CLUSTER"
+          echo "ECS service: $ECS_SERVICE"

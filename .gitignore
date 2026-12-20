@@ -46,3 +46,16 @@ apps/api/prisma/migrations/*.sql.bak
 
 # Coverage
 coverage
+
+# Environment files - exclude actual credentials
+.env*
+!.env.example
+!.env.*.example
+
+apps/api/.env*
+!apps/api/.env.example
+!apps/api/.env.*.example
+
+apps/web/.env*
+!apps/web/.env.example
+!apps/web/.env.*.example

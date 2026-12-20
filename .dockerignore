@@ -1,0 +1,37 @@
+﻿# Dependencies
+node_modules
+**/node_modules
+
+# Build outputs
+.next
+**/.next
+dist
+coverage
+
+# Git
+.git
+.gitignore
+
+# Environment files
+.env*
+!.env.example
+!.env.*.example
+
+# API environment files
+apps/api/.env*
+!apps/api/.env.example
+!apps/api/.env.*.example
+
+# Web environment files
+apps/web/.env*
+!apps/web/.env.example
+!apps/web/.env.*.example
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea
+.vscode
