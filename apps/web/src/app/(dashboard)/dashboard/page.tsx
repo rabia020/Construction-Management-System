@@ -47,7 +47,7 @@ export default function DashboardPage() {
           Good morning, {user?.firstName} 👋
         </h1>
         <p className="text-slate-500 mt-1 text-sm">
-          Here&apos;s what&apos;s happening across your projects today.
+          Here&apos;s what&apos;s happening across your projects today. please let us know.
         </p>
       </div>
 
